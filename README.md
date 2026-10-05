@@ -1,62 +1,132 @@
-# Caching Proxy Server CLI (Java)
+# Caching Proxy Server CLI
 
-Một công cụ dòng lệnh (CLI) xây dựng Caching Proxy Server bằng ngôn ngữ Java theo chuẩn từ [roadmap.sh/projects/caching-server](https://roadmap.sh/projects/caching-server).
+A lightweight CLI caching proxy server built in Java, based on the [roadmap.sh Caching Server Project](https://roadmap.sh/projects/caching-server).
 
-Dự án được thiết kế chuẩn mực theo tư duy **Hướng đối tượng (OOP)**, **Mẫu thiết kế (Design Patterns)** và kiến trúc phân lớp sạch (**Clean Architecture**), dễ bảo trì và có khả năng mở rộng cao.
-
----
-
-## 📌 Hướng dẫn tự thực hiện chi tiết
-
-Tài liệu hướng dẫn toàn diện từ kiến trúc, sơ đồ lớp, thuật toán cache, luồng xử lý request, tới cách biên dịch và kiểm thử đã được chuẩn bị đầy đủ tại:
-
-👉 **[Đọc tài liệu hướng dẫn chi tiết tại GUIDE.md](file:///d:/code/java/Caching-CLI/GUIDE.md)**
+The caching proxy forwards HTTP client requests to an origin server, caches the origin responses, and serves subsequent identical requests directly from cache.
 
 ---
 
-## 🎯 Yêu cầu & Tính năng chính
+## Features
 
-- [x] Khởi động Proxy Server qua CLI: `caching-proxy --port <port> --origin <url>`
-- [x] Chuyển tiếp request đến Origin Server và cache phản hồi.
-- [x] Đánh dấu trạng thái cache qua response header:
-  - `X-Cache: HIT` nếu phản hồi được lấy từ Cache.
-  - `X-Cache: MISS` nếu phản hồi được lấy từ Origin Server và lưu mới vào Cache.
-- [x] Lệnh xóa sạch cache qua CLI: `caching-proxy --clear-cache`
-- [x] Kiến trúc mở rộng (Extensible):
-  - Hỗ trợ đổi thuật toán Eviction (LRU / FIFO / LFU qua Strategy Pattern).
-  - Hỗ trợ đa dạng bộ nhớ lưu trữ (In-memory, File-based Persistent Storage qua Repository Pattern).
-  - Tận dụng tính năng Virtual Threads của Java hiện đại để xử lý concurrent requests mượt mà.
+- **CLI-Driven**: Start the proxy server or clear the cache using straightforward command-line options.
+- **Cache Hit / Miss Inspection**:
+  - `X-Cache: MISS` – The response was fetched from the origin server and saved to cache.
+  - `X-Cache: HIT` – The response was returned directly from cache without contacting the origin server.
+- **Cache Invalidation**: Clear all cached data via `--clear-cache`.
+- **Extensible OOP Architecture**:
+  - Pluggable eviction strategies (LRU, FIFO, LFU) via Strategy Pattern.
+  - Modular storage backends (In-memory, persistent disk storage) via Repository Pattern.
+  - Multi-threaded request handling utilizing modern Java Virtual Threads.
 
 ---
 
-## 📂 Cấu trúc thư mục
+## Project Structure
 
 ```
 Caching-CLI/
-├── .vscode/               # Cấu hình môi trường VS Code Java
+├── .vscode/                               # VS Code Java configuration
 ├── src/main/java/com/cachingproxy/
-│   ├── Main.java          # Entry point
-│   ├── model/             # CachedResponse, ProxyConfig
-│   ├── cache/             # Cache interface, EvictionPolicy (LRU, FIFO), Storage
-│   ├── proxy/             # OriginClient, ProxyEngine
-│   ├── server/            # HttpServer, HttpHandler
-│   └── cli/               # Command Pattern, CliParser
-├── bin/                   # Thư mục chứa bytecode sau khi biên dịch
-├── GUIDE.md               # Tài liệu chi tiết hướng dẫn tự làm
-└── README.md              # Giới thiệu dự án
+│   ├── Main.java                          # CLI application entry point
+│   ├── model/
+│   │   ├── CachedResponse.java            # Immutable cached HTTP response model
+│   │   └── ProxyConfig.java               # Proxy configuration model
+│   ├── cache/
+│   │   ├── Cache.java                     # Cache interface (get, put, remove, clear)
+│   │   ├── CacheService.java              # Cache coordinator with storage & eviction policy
+│   │   ├── EvictionPolicy.java            # Eviction strategy interface
+│   │   ├── LruEvictionPolicy.java         # Least-Recently-Used eviction algorithm
+│   │   └── storage/
+│   │       ├── CacheStorage.java          # Storage abstraction
+│   │       ├── MemoryCacheStorage.java    # In-memory RAM storage
+│   │       └── FileCacheStorage.java      # Disk persistent storage
+│   ├── proxy/
+│   │   ├── OriginClient.java              # HTTP client forwarding requests to origin
+│   │   └── ProxyEngine.java               # Core caching proxy orchestration
+│   ├── server/
+│   │   ├── ProxyServer.java               # HTTP server lifecycle management
+│   │   └── ProxyHttpHandler.java          # Incoming HTTP request handler
+│   └── cli/
+│       ├── Command.java                   # Command interface (Command pattern)
+│       ├── StartServerCommand.java        # Starts the caching proxy server
+│       ├── ClearCacheCommand.java         # Clears cached responses
+│       └── CliParser.java                 # CLI argument parser
+└── README.md
 ```
 
 ---
 
-## 🚀 Lệnh chạy mẫu (Windows PowerShell)
+## Prerequisites
+
+- **Java Development Kit (JDK) 21+** (Java 27 supported)
+- No third-party dependencies required (built with Java SE standard library).
+
+---
+
+## How to Build & Run
+
+### 1. Compile
+
+Using PowerShell on Windows:
 
 ```powershell
-# 1. Biên dịch
-& "D:\game\javajdk\bin\javac.exe" -d bin (Get-ChildItem -Path "src/main/java" -Filter "*.java" -Recurse | Select-Object -ExpandProperty FullName)
+# Create output directory
+if (-not (Test-Path "bin")) { New-Item -ItemType Directory -Path "bin" }
 
-# 2. Chạy Server
-& "D:\game\javajdk\bin\java.exe" -cp bin com.cachingproxy.Main --port 3000 --origin http://dummyjson.com
+# Compile all Java source files
+javac -d bin (Get-ChildItem -Path "src/main/java" -Filter "*.java" -Recurse | Select-Object -ExpandProperty FullName)
+```
 
-# 3. Xóa Cache
-& "D:\game\javajdk\bin\java.exe" -cp bin com.cachingproxy.Main --clear-cache
+### 2. Start the Proxy Server
+
+```powershell
+java -cp bin com.cachingproxy.Main --port 3000 --origin http://dummyjson.com
+```
+
+### 3. Clear Cache
+
+```powershell
+java -cp bin com.cachingproxy.Main --clear-cache
+```
+
+---
+
+## Verification & Testing
+
+Open another terminal and send HTTP requests to test caching:
+
+### First Request (Cache MISS)
+```bash
+curl -i http://localhost:3000/products
+```
+Response header:
+```http
+HTTP/1.1 200 OK
+X-Cache: MISS
+...
+```
+
+### Second Request (Cache HIT)
+```bash
+curl -i http://localhost:3000/products
+```
+Response header:
+```http
+HTTP/1.1 200 OK
+X-Cache: HIT
+...
+```
+
+### Clear Cache and Retry
+```powershell
+java -cp bin com.cachingproxy.Main --clear-cache
+```
+
+```bash
+curl -i http://localhost:3000/products
+```
+Response header:
+```http
+HTTP/1.1 200 OK
+X-Cache: MISS
+...
 ```
