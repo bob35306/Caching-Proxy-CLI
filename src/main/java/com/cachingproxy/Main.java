@@ -4,35 +4,19 @@ import com.cachingproxy.cli.CliParser;
 import com.cachingproxy.cli.Command;
 
 /**
- * Main entry point for the Caching Proxy CLI application.
+ * Điểm khởi đầu của chương trình CLI.
  */
 public class Main {
     public static void main(String[] args) {
-        try {
-            CliParser parser = new CliParser();
-            Command command = parser.parse(args);
-            command.execute();
-        } catch (IllegalArgumentException e) {
-            System.err.println("Error: " + e.getMessage());
-            printHelp();
-            System.exit(1);
-        } catch (InterruptedException e) {
-            System.out.println("\nServer shutting down...");
-            Thread.currentThread().interrupt();
-        } catch (Exception e) {
-            System.err.println("Execution failed: " + e.getMessage());
-            e.printStackTrace();
-            System.exit(2);
-        }
+        // TODO: 1. Khởi tạo CliParser
+        // TODO: 2. Gọi parser.parse(args) để lấy ra Command tương ứng
+        // TODO: 3. Gọi command.execute()
+        // TODO: 4. Bắt và xử lý ngoại lệ (in hướng dẫn sử dụng nếu args không hợp lệ)
     }
 
-    private static void printHelp() {
-        System.out.println();
+    public static void printHelp() {
         System.out.println("Usage:");
         System.out.println("  caching-proxy --port <number> --origin <url>");
         System.out.println("  caching-proxy --clear-cache");
-        System.out.println();
-        System.out.println("Example:");
-        System.out.println("  caching-proxy --port 3000 --origin http://dummyjson.com");
     }
 }

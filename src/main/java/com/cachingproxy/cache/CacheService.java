@@ -4,7 +4,8 @@ import com.cachingproxy.cache.storage.CacheStorage;
 import java.util.Optional;
 
 /**
- * Coordinates CacheStorage and EvictionPolicy to enforce capacity constraints.
+ * Điều phối giữa CacheStorage và EvictionPolicy.
+ * Đảm bảo dung lượng cache không vượt quá maxCapacity.
  *
  * @param <K> Key type
  * @param <V> Value type
@@ -22,34 +23,32 @@ public class CacheService<K, V> implements Cache<K, V> {
 
     @Override
     public synchronized Optional<V> get(K key) {
-        Optional<V> value = storage.read(key);
-        value.ifPresent(v -> evictionPolicy.keyAccessed(key));
-        return value;
+        // TODO: Đọc từ storage, nếu tìm thấy thì gọi evictionPolicy.keyAccessed(key)
+        throw new UnsupportedOperationException("TODO: Implement get");
     }
 
     @Override
     public synchronized void put(K key, V value) {
-        if (storage.size() >= maxCapacity) {
-            evictionPolicy.evictKey().ifPresent(storage::delete);
-        }
-        storage.write(key, value);
-        evictionPolicy.keyAdded(key);
+        // TODO: Nếu kích thước >= maxCapacity, gọi evictionPolicy.evictKey() và xóa khỏi storage.
+        // Sau đó lưu value mới vào storage và gọi evictionPolicy.keyAdded(key).
+        throw new UnsupportedOperationException("TODO: Implement put");
     }
 
     @Override
     public synchronized void remove(K key) {
-        storage.delete(key);
-        evictionPolicy.keyRemoved(key);
+        // TODO: Xóa khỏi storage và thông báo cho evictionPolicy.keyRemoved(key)
+        throw new UnsupportedOperationException("TODO: Implement remove");
     }
 
     @Override
     public synchronized void clear() {
-        storage.clearAll();
-        evictionPolicy.clear();
+        // TODO: Xóa sạch cả storage và evictionPolicy
+        throw new UnsupportedOperationException("TODO: Implement clear");
     }
 
     @Override
     public synchronized int size() {
-        return storage.size();
+        // TODO: Trả về số lượng phần tử
+        return 0;
     }
 }

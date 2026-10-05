@@ -4,10 +4,12 @@ import com.cachingproxy.cache.Cache;
 import com.cachingproxy.model.CachedResponse;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
 /**
- * Core Proxy orchestration engine: checks cache, forwards on miss, stores response, adds X-Cache header.
+ * Trái tim của Caching Proxy (Proxy Pattern):
+ * 1. Tạo Cache Key từ HTTP Method + Path.
+ * 2. Kiểm tra Cache -> Nếu có: Cache HIT.
+ * 3. Nếu chưa có: Cache MISS -> Gọi OriginClient -> Lưu vào Cache -> Trả kết quả.
  */
 public class ProxyEngine {
     public static final String CACHE_HEADER = "X-Cache";
@@ -26,27 +28,11 @@ public class ProxyEngine {
 
     public ProxyResult handleRequest(String method, String pathAndQuery, byte[] requestBody, Map<String, List<String>> headers)
             throws Exception {
-        String cacheKey = buildCacheKey(method, pathAndQuery);
-
-        boolean cacheable = "GET".equalsIgnoreCase(method) || "HEAD".equalsIgnoreCase(method);
-
-        if (cacheable) {
-            Optional<CachedResponse> cached = cache.get(cacheKey);
-            if (cached.isPresent()) {
-                return new ProxyResult(cached.get(), CACHE_HIT);
-            }
-        }
-
-        CachedResponse originResponse = originClient.forward(method, pathAndQuery, requestBody, headers);
-
-        if (cacheable && originResponse.statusCode() >= 200 && originResponse.statusCode() < 400) {
-            cache.put(cacheKey, originResponse);
-        }
-
-        return new ProxyResult(originResponse, CACHE_MISS);
-    }
-
-    private String buildCacheKey(String method, String pathAndQuery) {
-        return method.toUpperCase() + ":" + pathAndQuery;
+        // TODO: 1. Tạo cacheKey = method + ":" + pathAndQuery
+        // TODO: 2. Kiểm tra cache (thường chỉ cache phương thức GET/HEAD)
+        // TODO: 3. Nếu tìm thấy: trả về new ProxyResult(cachedResponse, CACHE_HIT)
+        // TODO: 4. Nếu không thấy (MISS): gọi originClient.forward(...)
+        // TODO: 5. Lưu response hợp lệ vào cache và trả về new ProxyResult(originResponse, CACHE_MISS)
+        throw new UnsupportedOperationException("TODO: Implement handleRequest in ProxyEngine");
     }
 }

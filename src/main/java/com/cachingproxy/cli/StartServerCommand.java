@@ -1,17 +1,9 @@
 package com.cachingproxy.cli;
 
-import com.cachingproxy.cache.CacheService;
-import com.cachingproxy.cache.LruEvictionPolicy;
-import com.cachingproxy.cache.storage.FileCacheStorage;
-import com.cachingproxy.model.CachedResponse;
 import com.cachingproxy.model.ProxyConfig;
-import com.cachingproxy.proxy.OriginClient;
-import com.cachingproxy.proxy.ProxyEngine;
-import com.cachingproxy.server.ProxyHttpHandler;
-import com.cachingproxy.server.ProxyServer;
 
 /**
- * Command to initialize and start the caching proxy server.
+ * Lệnh khởi động Caching Proxy Server.
  */
 public class StartServerCommand implements Command {
     private final ProxyConfig config;
@@ -22,25 +14,16 @@ public class StartServerCommand implements Command {
 
     @Override
     public void execute() throws Exception {
-        var storage = new FileCacheStorage(config.cacheDirectory());
-        var evictionPolicy = new LruEvictionPolicy<String>();
-        var cache = new CacheService<String, CachedResponse>(storage, evictionPolicy, config.maxCapacity());
+        // TODO: 1. Khởi tạo Storage (FileCacheStorage hoặc MemoryCacheStorage)
+        // TODO: 2. Khởi tạo EvictionPolicy (LruEvictionPolicy)
+        // TODO: 3. Khởi tạo CacheService
+        // TODO: 4. Khởi tạo OriginClient và ProxyEngine
+        // TODO: 5. Khởi tạo ProxyServer và gọi server.start()
+        // TODO: 6. In thông báo sẵn sàng ra màn hình console và chờ
+        throw new UnsupportedOperationException("TODO: Implement execute in StartServerCommand");
+    }
 
-        var originClient = new OriginClient(config.originUrl());
-        var proxyEngine = new ProxyEngine(originClient, cache);
-        var handler = new ProxyHttpHandler(proxyEngine);
-        var server = new ProxyServer(config.port(), handler);
-
-        server.start();
-
-        System.out.println("=================================================");
-        System.out.println("Caching Proxy Server started successfully!");
-        System.out.println("Listening on Port : " + config.port());
-        System.out.println("Forwarding Origin : " + config.originUrl());
-        System.out.println("Cache Directory   : " + config.cacheDirectory());
-        System.out.println("Press Ctrl+C to terminate the server.");
-        System.out.println("=================================================");
-
-        Thread.currentThread().join();
+    public ProxyConfig getConfig() {
+        return config;
     }
 }

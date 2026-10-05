@@ -1,17 +1,13 @@
 package com.cachingproxy.server;
 
-import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
-import java.net.InetSocketAddress;
-import java.util.concurrent.Executors;
 
 /**
- * Manages the embedded HTTP server lifecycle.
+ * Quản lý vòng đời khởi động / tắt của HTTP Server.
  */
 public class ProxyServer {
     private final int port;
     private final ProxyHttpHandler handler;
-    private HttpServer server;
 
     public ProxyServer(int port, ProxyHttpHandler handler) {
         this.port = port;
@@ -19,16 +15,14 @@ public class ProxyServer {
     }
 
     public void start() throws IOException {
-        server = HttpServer.create(new InetSocketAddress(port), 0);
-        server.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
-        server.createContext("/", handler);
-        server.start();
+        // TODO: Khởi tạo com.sun.net.httpserver.HttpServer tại port cấu hình
+        // TODO: Gắn Executor (Virtual Threads: Executors.newVirtualThreadPerTaskExecutor())
+        // TODO: Đăng ký handler tại context "/" và gọi server.start()
+        throw new UnsupportedOperationException("TODO: Implement start in ProxyServer");
     }
 
     public void stop(int delaySeconds) {
-        if (server != null) {
-            server.stop(delaySeconds);
-        }
+        // TODO: Dừng server nếu đang chạy
     }
 
     public int getPort() {

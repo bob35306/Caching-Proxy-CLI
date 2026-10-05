@@ -4,12 +4,9 @@ import com.cachingproxy.proxy.ProxyEngine;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
 import java.io.IOException;
-import java.io.OutputStream;
-import java.util.List;
-import java.util.Map;
 
 /**
- * Handles incoming HTTP requests and delegates to ProxyEngine.
+ * Tiếp nhận HTTP request gửi đến port của Proxy Server và chuyển cho ProxyEngine.
  */
 public class ProxyHttpHandler implements HttpHandler {
     private final ProxyEngine proxyEngine;
@@ -20,36 +17,10 @@ public class ProxyHttpHandler implements HttpHandler {
 
     @Override
     public void handle(HttpExchange exchange) throws IOException {
-        try {
-            String method = exchange.getRequestMethod();
-            String pathAndQuery = exchange.getRequestURI().toString();
-            byte[] requestBody = exchange.getRequestBody().readAllBytes();
-            Map<String, List<String>> requestHeaders = exchange.getRequestHeaders();
-
-            ProxyEngine.ProxyResult result = proxyEngine.handleRequest(method, pathAndQuery, requestBody, requestHeaders);
-
-            result.response().headers().forEach((key, values) -> {
-                if (key != null && !key.equalsIgnoreCase("Content-Length") && !key.equalsIgnoreCase("Transfer-Encoding")) {
-                    for (String v : values) {
-                        exchange.getResponseHeaders().add(key, v);
-                    }
-                }
-            });
-
-            exchange.getResponseHeaders().set(ProxyEngine.CACHE_HEADER, result.cacheStatus());
-
-            byte[] body = result.response().body();
-            exchange.sendResponseHeaders(result.response().statusCode(), body.length);
-            try (OutputStream os = exchange.getResponseBody()) {
-                os.write(body);
-            }
-        } catch (Exception e) {
-            System.err.println("Proxy request error: " + e.getMessage());
-            byte[] errorBytes = ("502 Bad Gateway: " + e.getMessage()).getBytes();
-            exchange.sendResponseHeaders(502, errorBytes.length);
-            try (OutputStream os = exchange.getResponseBody()) {
-                os.write(errorBytes);
-            }
-        }
+        // TODO: 1. Đọc method, URI, requestBody, requestHeaders từ exchange
+        // TODO: 2. Gọi proxyEngine.handleRequest(...)
+        // TODO: 3. Sao chép response headers và gắn thêm header "X-Cache: HIT" hoặc "X-Cache: MISS"
+        // TODO: 4. Gửi status code và response body về cho client qua exchange
+        throw new UnsupportedOperationException("TODO: Implement handle in ProxyHttpHandler");
     }
 }

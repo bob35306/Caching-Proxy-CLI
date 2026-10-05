@@ -1,92 +1,50 @@
 package com.cachingproxy.cache.storage;
 
 import com.cachingproxy.model.CachedResponse;
-import java.io.IOException;
-import java.io.ObjectInputStream;
-import java.io.ObjectOutputStream;
-import java.nio.file.Files;
 import java.nio.file.Path;
-import java.security.MessageDigest;
-import java.util.HexFormat;
 import java.util.Optional;
 
 /**
- * File-based persistent cache storage, enabling cross-process cache clearing via CLI.
+ * File-based persistent cache storage.
+ *
+ * Lưu trữ cache trên ổ đĩa để hỗ trợ xóa cache giữa các terminal qua lệnh CLI --clear-cache.
+ * Xem hướng dẫn chi tiết tại Phase 3 trong GUIDE.md.
  */
 public class FileCacheStorage implements CacheStorage<String, CachedResponse> {
     private final Path storageDirectory;
 
     public FileCacheStorage(String directoryPath) {
         this.storageDirectory = Path.of(directoryPath);
-        try {
-            Files.createDirectories(this.storageDirectory);
-        } catch (IOException e) {
-            System.err.println("Warning: Could not create cache directory: " + e.getMessage());
-        }
+        // TODO: Tạo thư mục lưu trữ nếu chưa tồn tại
     }
 
     @Override
     public Optional<CachedResponse> read(String key) {
-        Path filePath = getFilePath(key);
-        if (!Files.exists(filePath)) {
-            return Optional.empty();
-        }
-        try (ObjectInputStream in = new ObjectInputStream(Files.newInputStream(filePath))) {
-            return Optional.of((CachedResponse) in.readObject());
-        } catch (Exception e) {
-            return Optional.empty();
-        }
+        // TODO: Tìm file tương ứng với key (ví dụ: băm SHA-256 của key làm tên file), đọc và deserialize CachedResponse
+        throw new UnsupportedOperationException("TODO: Implement read");
     }
 
     @Override
     public void write(String key, CachedResponse value) {
-        Path filePath = getFilePath(key);
-        try (ObjectOutputStream out = new ObjectOutputStream(Files.newOutputStream(filePath))) {
-            out.writeObject(value);
-        } catch (IOException e) {
-            System.err.println("Failed to write cache entry to disk: " + e.getMessage());
-        }
+        // TODO: Serialize và ghi CachedResponse ra file trong storageDirectory
+        throw new UnsupportedOperationException("TODO: Implement write");
     }
 
     @Override
     public void delete(String key) {
-        try {
-            Files.deleteIfExists(getFilePath(key));
-        } catch (IOException ignored) {}
+        // TODO: Xóa file cache tương ứng với key nếu tồn tại
+        throw new UnsupportedOperationException("TODO: Implement delete");
     }
 
     @Override
     public void clearAll() {
-        if (!Files.exists(storageDirectory)) return;
-        try (var stream = Files.walk(storageDirectory)) {
-            stream.filter(Files::isRegularFile).forEach(path -> {
-                try {
-                    Files.delete(path);
-                } catch (IOException ignored) {}
-            });
-        } catch (IOException e) {
-            System.err.println("Failed to clear cache files: " + e.getMessage());
-        }
+        // TODO: Xóa toàn bộ các file cache trong storageDirectory
+        throw new UnsupportedOperationException("TODO: Implement clearAll");
     }
 
     @Override
     public int size() {
-        if (!Files.exists(storageDirectory)) return 0;
-        try (var stream = Files.list(storageDirectory)) {
-            return (int) stream.count();
-        } catch (IOException e) {
-            return 0;
-        }
-    }
-
-    private Path getFilePath(String key) {
-        try {
-            MessageDigest md = MessageDigest.getInstance("SHA-256");
-            byte[] hash = md.digest(key.getBytes());
-            String fileName = HexFormat.of().formatHex(hash) + ".cache";
-            return storageDirectory.resolve(fileName);
-        } catch (Exception e) {
-            return storageDirectory.resolve(Math.abs(key.hashCode()) + ".cache");
-        }
+        // TODO: Đếm số lượng file cache hiện có trong thư mục
+        return 0;
     }
 }

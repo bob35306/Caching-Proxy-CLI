@@ -1,10 +1,9 @@
 package com.cachingproxy.cli;
 
-import com.cachingproxy.cache.storage.FileCacheStorage;
 import com.cachingproxy.model.ProxyConfig;
 
 /**
- * Command to clear all cached responses from disk storage.
+ * Lệnh xóa dữ liệu cache.
  */
 public class ClearCacheCommand implements Command {
     private final String cacheDirectory;
@@ -19,8 +18,11 @@ public class ClearCacheCommand implements Command {
 
     @Override
     public void execute() {
-        var storage = new FileCacheStorage(cacheDirectory);
-        storage.clearAll();
-        System.out.println("Cache cleared successfully from directory: " + cacheDirectory);
+        // TODO: Xóa sạch các file trong thư mục cacheDirectory và in thông báo
+        throw new UnsupportedOperationException("TODO: Implement execute in ClearCacheCommand");
+    }
+
+    public String getCacheDirectory() {
+        return cacheDirectory;
     }
 }

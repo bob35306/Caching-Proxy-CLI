@@ -1,92 +1,54 @@
 package com.cachingproxy.cache;
 
-import java.util.HashMap;
-import java.util.Map;
 import java.util.Optional;
 
 /**
- * Least-Recently-Used (LRU) eviction policy implemented with a Doubly-Linked List and HashMap.
+ * Least-Recently-Used (LRU) eviction policy.
+ *
+ * Gợi ý: Dùng Doubly-Linked List + HashMap để đạt độ phức tạp O(1).
+ * Xem chi tiết thuật toán tại Phase 2 trong GUIDE.md.
  *
  * @param <K> Key type
  */
 public class LruEvictionPolicy<K> implements EvictionPolicy<K> {
 
-    private static class Node<T> {
-        final T key;
-        Node<T> prev;
-        Node<T> next;
+    // TODO: Định nghĩa cấu trúc Node cho Doubly-Linked List (prev, next, key)
 
-        Node(T key) {
-            this.key = key;
-        }
-    }
+    // TODO: Khai báo HashMap để tra cứu Node theo Key
 
-    private final Map<K, Node<K>> nodeMap = new HashMap<>();
-    private final Node<K> head;
-    private final Node<K> tail;
+    // TODO: Khởi tạo Head và Tail giả (dummy nodes)
 
     public LruEvictionPolicy() {
-        head = new Node<>(null);
-        tail = new Node<>(null);
-        head.next = tail;
-        tail.prev = head;
+        // TODO: Khởi tạo danh sách liên kết đôi rỗng (Head <-> Tail)
     }
 
     @Override
     public synchronized void keyAccessed(K key) {
-        Node<K> node = nodeMap.get(key);
-        if (node != null) {
-            detachNode(node);
-            attachToHead(node);
-        }
+        // TODO: Khi một key được truy cập, di chuyển Node của nó lên đầu danh sách (Head)
+        throw new UnsupportedOperationException("TODO: Implement keyAccessed");
     }
 
     @Override
     public synchronized void keyAdded(K key) {
-        Node<K> existing = nodeMap.get(key);
-        if (existing != null) {
-            detachNode(existing);
-        }
-        Node<K> newNode = new Node<>(key);
-        attachToHead(newNode);
-        nodeMap.put(key, newNode);
+        // TODO: Tạo node mới, đưa lên đầu danh sách và lưu vào map
+        throw new UnsupportedOperationException("TODO: Implement keyAdded");
     }
 
     @Override
     public synchronized Optional<K> evictKey() {
-        if (tail.prev == head) {
-            return Optional.empty();
-        }
-        Node<K> lruNode = tail.prev;
-        detachNode(lruNode);
-        nodeMap.remove(lruNode.key);
-        return Optional.ofNullable(lruNode.key);
+        // TODO: Lấy và xóa phần tử ở cuối danh sách (ngay trước Tail) - đây là phần tử ít dùng nhất
+        throw new UnsupportedOperationException("TODO: Implement evictKey");
     }
 
     @Override
     public synchronized void keyRemoved(K key) {
-        Node<K> node = nodeMap.remove(key);
-        if (node != null) {
-            detachNode(node);
-        }
+        // TODO: Xóa node tương ứng khỏi danh sách và map
+        throw new UnsupportedOperationException("TODO: Implement keyRemoved");
     }
 
     @Override
     public synchronized void clear() {
-        nodeMap.clear();
-        head.next = tail;
-        tail.prev = head;
-    }
-
-    private void attachToHead(Node<K> node) {
-        node.next = head.next;
-        node.prev = head;
-        head.next.prev = node;
-        head.next = node;
-    }
-
-    private void detachNode(Node<K> node) {
-        node.prev.next = node.next;
-        node.next.prev = node.prev;
+        // TODO: Xóa toàn bộ dữ liệu trong map và reset Head <-> Tail
+        throw new UnsupportedOperationException("TODO: Implement clear");
     }
 }
