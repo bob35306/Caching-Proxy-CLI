@@ -1,22 +1,21 @@
 # Caching Proxy Server CLI
 
-A lightweight CLI caching proxy server built in Java, based on the [roadmap.sh Caching Server Project](https://roadmap.sh/projects/caching-server).
+A lightweight, modular CLI caching proxy server built in Java, based on the [roadmap.sh Caching Server Project](https://roadmap.sh/projects/caching-server).
 
-The caching proxy forwards HTTP client requests to an origin server, caches the origin responses, and serves subsequent identical requests directly from cache.
+The caching proxy forwards HTTP client requests to an origin server, caches the responses in memory (LRU eviction), and serves subsequent identical requests directly from cache.
 
 ---
 
 ## Features
 
-- **CLI-Driven**: Start the proxy server or clear the cache using straightforward command-line options.
-- **Cache Hit / Miss Inspection**:
-  - `X-Cache: MISS` – The response was fetched from the origin server and saved to cache.
-  - `X-Cache: HIT` – The response was returned directly from cache without contacting the origin server.
-- **Cache Invalidation**: Clear all cached data via `--clear-cache`.
-- **Extensible OOP Architecture**:
-  - Pluggable eviction strategies (LRU, FIFO, LFU) via Strategy Pattern.
-  - Modular storage backends (In-memory, persistent disk storage) via Repository Pattern.
-  - Multi-threaded request handling utilizing modern Java Virtual Threads.
+- **CLI Interface**: Start the proxy server or clear the cache using clean CLI arguments.
+- **Cache Hit / Miss Identification**:
+  - `X-Cache: MISS` – Fetched from the origin server and saved into cache.
+  - `X-Cache: HIT` – Returned directly from cache without contacting the origin server.
+- **Cache Eviction**: Automatic LRU (Least Recently Used) cache eviction when capacity is reached.
+- **Clean & Balanced OOP Architecture**:
+  - Divided cleanly into CLI, Server, Cache, and Model modules across 6 focused classes.
+  - High concurrency support via Java Virtual Threads.
 
 ---
 
@@ -27,29 +26,15 @@ Caching-CLI/
 ├── .vscode/                               # VS Code Java configuration
 ├── src/main/java/com/cachingproxy/
 │   ├── Main.java                          # CLI application entry point
+│   ├── cli/
+│   │   └── CliParser.java                 # Parses --port, --origin, --clear-cache
 │   ├── model/
-│   │   ├── CachedResponse.java            # Immutable cached HTTP response model
-│   │   └── ProxyConfig.java               # Proxy configuration model
+│   │   └── CachedResponse.java            # Immutable response model (status, headers, body)
 │   ├── cache/
-│   │   ├── Cache.java                     # Cache interface (get, put, remove, clear)
-│   │   ├── CacheService.java              # Cache coordinator with storage & eviction policy
-│   │   ├── EvictionPolicy.java            # Eviction strategy interface
-│   │   ├── LruEvictionPolicy.java         # Least-Recently-Used eviction algorithm
-│   │   └── storage/
-│   │       ├── CacheStorage.java          # Storage abstraction
-│   │       ├── MemoryCacheStorage.java    # In-memory RAM storage
-│   │       └── FileCacheStorage.java      # Disk persistent storage
-│   ├── proxy/
-│   │   ├── OriginClient.java              # HTTP client forwarding requests to origin
-│   │   └── ProxyEngine.java               # Core caching proxy orchestration
-│   ├── server/
-│   │   ├── ProxyServer.java               # HTTP server lifecycle management
-│   │   └── ProxyHttpHandler.java          # Incoming HTTP request handler
-│   └── cli/
-│       ├── Command.java                   # Command interface (Command pattern)
-│       ├── StartServerCommand.java        # Starts the caching proxy server
-│       ├── ClearCacheCommand.java         # Clears cached responses
-│       └── CliParser.java                 # CLI argument parser
+│   │   └── CacheManager.java              # Thread-safe in-memory LRU cache manager
+│   └── server/
+│       ├── OriginForwarder.java           # HTTP client forwarding requests to origin server
+│       └── ProxyServer.java               # Embedded HttpServer coordinating HIT/MISS flow
 └── README.md
 ```
 
@@ -58,7 +43,7 @@ Caching-CLI/
 ## Prerequisites
 
 - **Java Development Kit (JDK) 21+** (Java 27 supported)
-- No third-party dependencies required (built with Java SE standard library).
+- Zero external dependencies (uses standard Java SE library).
 
 ---
 
@@ -66,17 +51,15 @@ Caching-CLI/
 
 ### 1. Compile
 
-Using PowerShell on Windows:
-
 ```powershell
 # Create output directory
 if (-not (Test-Path "bin")) { New-Item -ItemType Directory -Path "bin" }
 
-# Compile all Java source files
+# Compile source files
 javac -d bin (Get-ChildItem -Path "src/main/java" -Filter "*.java" -Recurse | Select-Object -ExpandProperty FullName)
 ```
 
-### 2. Start the Proxy Server
+### 2. Start Proxy Server
 
 ```powershell
 java -cp bin com.cachingproxy.Main --port 3000 --origin http://dummyjson.com
@@ -90,43 +73,22 @@ java -cp bin com.cachingproxy.Main --clear-cache
 
 ---
 
-## Verification & Testing
-
-Open another terminal and send HTTP requests to test caching:
+## Testing with `curl`
 
 ### First Request (Cache MISS)
 ```bash
 curl -i http://localhost:3000/products
 ```
-Response header:
+Expected header:
 ```http
-HTTP/1.1 200 OK
 X-Cache: MISS
-...
 ```
 
 ### Second Request (Cache HIT)
 ```bash
 curl -i http://localhost:3000/products
 ```
-Response header:
+Expected header:
 ```http
-HTTP/1.1 200 OK
 X-Cache: HIT
-...
-```
-
-### Clear Cache and Retry
-```powershell
-java -cp bin com.cachingproxy.Main --clear-cache
-```
-
-```bash
-curl -i http://localhost:3000/products
-```
-Response header:
-```http
-HTTP/1.1 200 OK
-X-Cache: MISS
-...
 ```
