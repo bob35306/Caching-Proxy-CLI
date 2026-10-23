@@ -2,6 +2,9 @@ package com.cachingproxy.cache;
 
 import com.cachingproxy.model.CachedResponse;
 import java.util.Optional;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 /**
  * Quản lý bộ nhớ đệm (Cache) và thuật toán loại bỏ phần tử cũ nhất (LRU Eviction).
@@ -11,36 +14,40 @@ import java.util.Optional;
  */
 public class CacheManager {
     private final int capacity;
-
+    private final Map<String, CachedResponse> cacheMap;
     // TODO: Khai báo cấu trúc dữ liệu lưu cache (Map<String, CachedResponse>)
 
     public CacheManager(int capacity) {
         this.capacity = capacity;
         // TODO: Khởi tạo cache (ví dụ: Collections.synchronizedMap(new LinkedHashMap<>(...)))
+        LinkedHashMap<String, CachedResponse> lruMap = new LinkedHashMap<>(capacity, 0.75f, true) {
+            @Override
+            protected boolean removeEldestEntry(Map.Entry<String, CachedResponse> eldest) {
+                return size() > capacity;
+            }
+        };
+        // Đồng bộ hóa để an toàn trong môi trường đa luồng
+        this.cacheMap = Collections.synchronizedMap(lruMap);
     }
 
     public CacheManager() {
-        this(100); // Mặc định lưu tối đa 100 phần tử
+        this(100); // Mặc định lưu tối đa 100 response
     }
 
     public Optional<CachedResponse> get(String key) {
-        // TODO: Lấy response từ cache theo key. Nếu có trả về Optional.of(response), không thì Optional.empty()
-        throw new UnsupportedOperationException("TODO: Implement get()");
+        return Optional.ofNullable(cacheMap.get(key));
     }
 
     public void put(String key, CachedResponse response) {
-        // TODO: Lưu response vào cache theo key
-        throw new UnsupportedOperationException("TODO: Implement put()");
+        cacheMap.put(key, response);
     }
 
     public void clear() {
-        // TODO: Xóa sạch toàn bộ dữ liệu trong cache
-        throw new UnsupportedOperationException("TODO: Implement clear()");
+        cacheMap.clear();
     }
 
     public int size() {
-        // TODO: Trả về số lượng phần tử hiện có trong cache
-        return 0;
+        return cacheMap.size();
     }
 
     public int getCapacity() {

@@ -38,3 +38,4 @@ GUIDE.md
 # Cache storage directory if created at runtime
 .cache/
 data/
+.caching-proxy-port

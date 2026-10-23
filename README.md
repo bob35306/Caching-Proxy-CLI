@@ -77,7 +77,7 @@ java -cp bin com.cachingproxy.Main --clear-cache
 
 ### First Request (Cache MISS)
 ```bash
-curl -i http://localhost:3000/products
+curl.exe -i "http://localhost:3000/products?limit=1"
 ```
 Expected header:
 ```http
@@ -86,7 +86,7 @@ X-Cache: MISS
 
 ### Second Request (Cache HIT)
 ```bash
-curl -i http://localhost:3000/products
+curl.exe -i "http://localhost:3000/products?limit=1"
 ```
 Expected header:
 ```http
