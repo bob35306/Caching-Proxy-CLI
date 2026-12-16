@@ -10,9 +10,10 @@ The caching proxy forwards HTTP client requests to an origin server, caches the 
 
 - **CLI Interface**: Start the proxy server or clear the cache using clean CLI arguments.
 - **Cache Hit / Miss Identification**:
-  - `X-Cache: MISS` – Fetched from the origin server and saved into cache.
+  - `X-Cache: MISS` – Fetched from the origin server; only GET responses with status 200 are cached.
   - `X-Cache: HIT` – Returned directly from cache without contacting the origin server.
 - **Cache Eviction**: Automatic LRU (Least Recently Used) cache eviction when capacity is reached.
+- **Cache TTL**: Entries expire 60 seconds after being stored. Cache hits do not extend the TTL. Expired entries are removed on access, insertion, or size checks.
 - **Clean & Balanced OOP Architecture**:
   - Divided cleanly into CLI, Server, Cache, and Model modules across 6 focused classes.
   - High concurrency support via Java Virtual Threads.
@@ -70,6 +71,8 @@ java -cp bin com.cachingproxy.Main --port 3000 --origin http://dummyjson.com
 ```powershell
 java -cp bin com.cachingproxy.Main --clear-cache
 ```
+
+The command reports success only when the running server returns HTTP 200. Connection failures and non-200 responses produce an error and exit code 1.
 
 ---
 

@@ -1,53 +1,73 @@
 package com.cachingproxy.cache;
 
 import com.cachingproxy.model.CachedResponse;
+import java.time.Duration;
 import java.util.Optional;
-import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Quản lý bộ nhớ đệm (Cache) và thuật toán loại bỏ phần tử cũ nhất (LRU Eviction).
- *
- * Gợi ý: Có thể sử dụng LinkedHashMap của Java với accessOrder = true
- * và ghi đè phương thức removeEldestEntry() để tự động xóa phần tử ít dùng nhất khi đạt capacity!
+ * Cache LRU an toàn đa luồng, với TTL tính từ lần lưu response.
  */
 public class CacheManager {
     private final int capacity;
-    private final Map<String, CachedResponse> cacheMap;
-    // TODO: Khai báo cấu trúc dữ liệu lưu cache (Map<String, CachedResponse>)
+    private final long ttlNanos;
+    private final Map<String, CacheEntry> cacheMap;
+
+    private record CacheEntry(CachedResponse response, long createdAtNanos) {}
 
     public CacheManager(int capacity) {
+        this(capacity, Duration.ofSeconds(60));
+    }
+
+    public CacheManager(int capacity, Duration ttl) {
+        if (capacity <= 0 || ttl.isZero() || ttl.isNegative()) {
+            throw new IllegalArgumentException("Capacity and TTL must be positive");
+        }
         this.capacity = capacity;
-        // TODO: Khởi tạo cache (ví dụ: Collections.synchronizedMap(new LinkedHashMap<>(...)))
-        LinkedHashMap<String, CachedResponse> lruMap = new LinkedHashMap<>(capacity, 0.75f, true) {
+        this.ttlNanos = ttl.toNanos();
+        this.cacheMap = new LinkedHashMap<>(capacity, 0.75f, true) {
             @Override
-            protected boolean removeEldestEntry(Map.Entry<String, CachedResponse> eldest) {
+            protected boolean removeEldestEntry(Map.Entry<String, CacheEntry> eldest) {
                 return size() > capacity;
             }
         };
-        // Đồng bộ hóa để an toàn trong môi trường đa luồng
-        this.cacheMap = Collections.synchronizedMap(lruMap);
     }
 
     public CacheManager() {
-        this(100); // Mặc định lưu tối đa 100 response
+        this(100);
     }
 
-    public Optional<CachedResponse> get(String key) {
-        return Optional.ofNullable(cacheMap.get(key));
+    /** Trả MISS và xóa entry nếu TTL đã hết; HIT không gia hạn TTL. */
+    public synchronized Optional<CachedResponse> get(String key) {
+        CacheEntry entry = cacheMap.get(key);
+        if (entry == null) {
+            return Optional.empty();
+        }
+        if (System.nanoTime() - entry.createdAtNanos() >= ttlNanos) {
+            cacheMap.remove(key);
+            return Optional.empty();
+        }
+        return Optional.of(entry.response());
     }
 
-    public void put(String key, CachedResponse response) {
-        cacheMap.put(key, response);
+    public synchronized void put(String key, CachedResponse response) {
+        removeExpiredEntries();
+        cacheMap.put(key, new CacheEntry(response, System.nanoTime()));
     }
 
-    public void clear() {
+    public synchronized void clear() {
         cacheMap.clear();
     }
 
-    public int size() {
+    public synchronized int size() {
+        removeExpiredEntries();
         return cacheMap.size();
+    }
+
+    private void removeExpiredEntries() {
+        long now = System.nanoTime();
+        cacheMap.values().removeIf(entry -> now - entry.createdAtNanos() >= ttlNanos);
     }
 
     public int getCapacity() {

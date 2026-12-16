@@ -22,7 +22,9 @@ public class Main {
             CliParser.CliOptions options = parser.parse(args);
 
             if (options.isClearCache()) {
-                clearRunningServerCache(options.port());
+                if (!clearRunningServerCache(options.port())) {
+                    System.exit(1);
+                }
                 return;
             }
 
@@ -41,7 +43,8 @@ public class Main {
         }
     }
 
-    private static void clearRunningServerCache(Integer port) {
+    /** Gửi lệnh đến tiến trình server; chỉ báo thành công khi nhận HTTP 200. */
+    private static boolean clearRunningServerCache(Integer port) {
         int targetPort = (port != null) ? port : readSavedPortOrDefault(3000);
         try {
             HttpClient client = HttpClient.newBuilder()
@@ -56,13 +59,17 @@ public class Main {
             HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
             if (response.statusCode() == 200) {
                 System.out.println("Cache has been cleared successfully (on port " + targetPort + ").");
+                return true;
             } else {
                 System.err.println("Failed to clear cache: server returned HTTP " + response.statusCode());
             }
         } catch (Exception e) {
-            CACHE_MANAGER.clear();
-            System.out.println("Cache has been cleared successfully (Server is not running on port " + targetPort + ").");
+            if (e instanceof InterruptedException) {
+                Thread.currentThread().interrupt();
+            }
+            System.err.println("Failed to clear cache on port " + targetPort + ": " + e);
         }
+        return false;
     }
 
     private static int readSavedPortOrDefault(int defaultPort) {

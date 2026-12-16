@@ -12,9 +12,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Chịu trách nhiệm chuyển tiếp (Forward) HTTP request từ Proxy đến Origin
- * Server thật.
- * Sử dụng java.net.http.HttpClient có sẵn từ Java 11+.
+ * Chuyển tiếp HTTP request đến origin và trả về status, headers, body.
  */
 public class OriginForwarder {
     private static final Set<String> RESTRICTED_HEADERS = Set.of(
@@ -48,7 +46,6 @@ public class OriginForwarder {
         }
         builder.method(method.toUpperCase(), bodyPublisher);
 
-        // Chuyển tiếp các request headers (lọc bỏ các restricted headers)
         if (headers != null) {
             for (Map.Entry<String, List<String>> entry : headers.entrySet()) {
                 String headerName = entry.getKey();
@@ -63,7 +60,6 @@ public class OriginForwarder {
 
         HttpResponse<byte[]> response = httpClient.send(builder.build(), HttpResponse.BodyHandlers.ofByteArray());
 
-        // Đóng gói thành CachedResponse
         return new CachedResponse(response.statusCode(), response.headers().map(), response.body());
     }
 

@@ -5,7 +5,6 @@ import java.util.Map;
 
 /**
  * Đại diện cho dữ liệu phản hồi (Response) được lưu trong Cache.
- * Dùng Java Record (bất biến - immutable).
  */
 public record CachedResponse(
     int statusCode,

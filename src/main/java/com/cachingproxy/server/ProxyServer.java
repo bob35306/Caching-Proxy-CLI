@@ -45,7 +45,6 @@ public class ProxyServer {
 
     public void start() throws IOException {
         server = HttpServer.create(new InetSocketAddress(port), 0);
-        // Sử dụng Virtual Threads từ Java 21 cho hiệu năng cao
         server.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
 
         server.createContext("/", new ProxyHandler());
@@ -56,7 +55,6 @@ public class ProxyServer {
             Files.writeString(PORT_FILE, String.valueOf(port));
         } catch (IOException ignored) {}
 
-        // Tự động xóa file khi server dừng (Ctrl+C)
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
             try {
                 Files.deleteIfExists(PORT_FILE);
@@ -75,7 +73,6 @@ public class ProxyServer {
         @Override
         public void handle(HttpExchange exchange) throws IOException {
             try {
-                // Xử lý lệnh xóa cache từ CLI (--clear-cache)
                 if ("/__admin/clear-cache".equals(exchange.getRequestURI().getPath())) {
                     cacheManager.clear();
                     System.out.println("[ADMIN] Cache cleared via CLI command.");
@@ -91,24 +88,21 @@ public class ProxyServer {
                 String pathAndQuery = exchange.getRequestURI().toString();
                 String cacheKey = method + ":" + pathAndQuery;
 
-                // Chỉ thực hiện Cache với các phương thức idempotent như GET
                 boolean isCacheableMethod = "GET".equalsIgnoreCase(method);
 
                 Optional<CachedResponse> cachedOpt = isCacheableMethod ? cacheManager.get(cacheKey) : Optional.empty();
 
                 if (cachedOpt.isPresent()) {
-                    // CACHE HIT
                     CachedResponse cached = cachedOpt.get();
                     sendResponse(exchange, cached, CACHE_HIT);
                 } else {
-                    // CACHE MISS
                     byte[] requestBody = exchange.getRequestBody().readAllBytes();
                     Map<String, List<String>> requestHeaders = exchange.getRequestHeaders();
 
                     CachedResponse originResponse = originForwarder.forward(method, pathAndQuery, requestBody,
                             requestHeaders);
 
-                    if (isCacheableMethod && originResponse.statusCode() >= 200 && originResponse.statusCode() < 400) {
+                    if (isCacheableMethod && originResponse.statusCode() == 200) {
                         cacheManager.put(cacheKey, originResponse);
                     }
 
@@ -130,7 +124,6 @@ public class ProxyServer {
                 throws IOException {
             Headers responseHeaders = exchange.getResponseHeaders();
 
-            // Sao chép headers từ response
             if (response.headers() != null) {
                 for (Map.Entry<String, List<String>> entry : response.headers().entrySet()) {
                     String headerName = entry.getKey();
@@ -143,7 +136,6 @@ public class ProxyServer {
                 }
             }
 
-            // Gắn header nhận diện Cache
             responseHeaders.set(HEADER_CACHE, cacheStatus);
 
             byte[] body = response.body() != null ? response.body() : new byte[0];
