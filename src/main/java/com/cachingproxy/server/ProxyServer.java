@@ -1,6 +1,7 @@
 package com.cachingproxy.server;
 
 import com.cachingproxy.cache.CacheManager;
+import com.cachingproxy.cache.CachePolicy;
 import com.cachingproxy.model.CachedResponse;
 import com.sun.net.httpserver.Headers;
 import com.sun.net.httpserver.HttpExchange;
@@ -17,13 +18,14 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.Executors;
+import java.util.concurrent.ExecutorService;
 
 /**
  * Khởi động HTTP Server nội bộ và điều phối luồng dữ liệu:
  * Client -> ProxyServer -> CacheManager (HIT) / OriginForwarder (MISS) ->
  * Client.
  */
-public class ProxyServer {
+public class ProxyServer implements AutoCloseable {
     public static final String HEADER_CACHE = "X-Cache";
     public static final String CACHE_HIT = "HIT";
     public static final String CACHE_MISS = "MISS";
@@ -35,35 +37,41 @@ public class ProxyServer {
     private final int port;
     private final OriginForwarder originForwarder;
     private final CacheManager cacheManager;
+    private final Path portFile;
     private HttpServer server;
+    private ExecutorService executor;
+    private Thread shutdownHook;
 
     public ProxyServer(int port, String originUrl, CacheManager cacheManager) {
+        this(port, originUrl, cacheManager, PORT_FILE);
+    }
+
+    ProxyServer(int port, String originUrl, CacheManager cacheManager, Path portFile) {
         this.port = port;
         this.originForwarder = new OriginForwarder(originUrl);
         this.cacheManager = cacheManager;
+        this.portFile = portFile;
     }
 
     public void start() throws IOException {
         server = HttpServer.create(new InetSocketAddress(port), 0);
-        server.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
+        executor = Executors.newVirtualThreadPerTaskExecutor();
+        server.setExecutor(executor);
 
         server.createContext("/", new ProxyHandler());
         server.start();
 
         // Ghi port ra file để tiến trình CLI --clear-cache biết port của server
         try {
-            Files.writeString(PORT_FILE, String.valueOf(port));
+            Files.writeString(portFile, String.valueOf(getPort()));
         } catch (IOException ignored) {}
 
-        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
-            try {
-                Files.deleteIfExists(PORT_FILE);
-            } catch (IOException ignored) {}
-        }));
+        shutdownHook = new Thread(this::close);
+        Runtime.getRuntime().addShutdownHook(shutdownHook);
 
         System.out.println("=================================================");
         System.out.println(" Caching Proxy Server is running!");
-        System.out.println(" Listening on port:  " + port);
+        System.out.println(" Listening on port:  " + getPort());
         System.out.println(" Forwarding to:      " + originForwarder.getOriginUrl());
         System.out.println(" Press Ctrl+C to stop.");
         System.out.println("=================================================");
@@ -88,21 +96,21 @@ public class ProxyServer {
                 String pathAndQuery = exchange.getRequestURI().toString();
                 String cacheKey = method + ":" + pathAndQuery;
 
-                boolean isCacheableMethod = "GET".equalsIgnoreCase(method);
+                Map<String, List<String>> requestHeaders = exchange.getRequestHeaders();
+                boolean canUseCache = CachePolicy.canReadCache(method, requestHeaders);
 
-                Optional<CachedResponse> cachedOpt = isCacheableMethod ? cacheManager.get(cacheKey) : Optional.empty();
+                Optional<CachedResponse> cachedOpt = canUseCache ? cacheManager.get(cacheKey) : Optional.empty();
 
                 if (cachedOpt.isPresent()) {
                     CachedResponse cached = cachedOpt.get();
                     sendResponse(exchange, cached, CACHE_HIT);
                 } else {
                     byte[] requestBody = exchange.getRequestBody().readAllBytes();
-                    Map<String, List<String>> requestHeaders = exchange.getRequestHeaders();
 
                     CachedResponse originResponse = originForwarder.forward(method, pathAndQuery, requestBody,
                             requestHeaders);
 
-                    if (isCacheableMethod && originResponse.statusCode() == 200) {
+                    if (canUseCache && CachePolicy.canStoreResponse(originResponse)) {
                         cacheManager.put(cacheKey, originResponse);
                     }
 
@@ -149,6 +157,23 @@ public class ProxyServer {
     }
 
     public int getPort() {
-        return port;
+        return server == null ? port : server.getAddress().getPort();
+    }
+
+    /** Dừng server và giải phóng executor, đồng thời hỗ trợ dọn tài nguyên sau test. */
+    @Override
+    public synchronized void close() {
+        if (server == null) {
+            return;
+        }
+        server.stop(0);
+        executor.shutdownNow();
+        server = null;
+        try {
+            Files.deleteIfExists(portFile);
+        } catch (IOException ignored) {}
+        try {
+            Runtime.getRuntime().removeShutdownHook(shutdownHook);
+        } catch (IllegalStateException ignored) {}
     }
 }

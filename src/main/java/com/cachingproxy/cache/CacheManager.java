@@ -5,6 +5,8 @@ import java.time.Duration;
 import java.util.Optional;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Objects;
+import java.util.function.LongSupplier;
 
 /**
  * Cache LRU an toàn đa luồng, với TTL tính từ lần lưu response.
@@ -13,6 +15,7 @@ public class CacheManager {
     private final int capacity;
     private final long ttlNanos;
     private final Map<String, CacheEntry> cacheMap;
+    private final LongSupplier nanoTime;
 
     private record CacheEntry(CachedResponse response, long createdAtNanos) {}
 
@@ -21,11 +24,16 @@ public class CacheManager {
     }
 
     public CacheManager(int capacity, Duration ttl) {
+        this(capacity, ttl, System::nanoTime);
+    }
+
+    CacheManager(int capacity, Duration ttl, LongSupplier nanoTime) {
         if (capacity <= 0 || ttl.isZero() || ttl.isNegative()) {
             throw new IllegalArgumentException("Capacity and TTL must be positive");
         }
         this.capacity = capacity;
         this.ttlNanos = ttl.toNanos();
+        this.nanoTime = Objects.requireNonNull(nanoTime);
         this.cacheMap = new LinkedHashMap<>(capacity, 0.75f, true) {
             @Override
             protected boolean removeEldestEntry(Map.Entry<String, CacheEntry> eldest) {
@@ -44,7 +52,7 @@ public class CacheManager {
         if (entry == null) {
             return Optional.empty();
         }
-        if (System.nanoTime() - entry.createdAtNanos() >= ttlNanos) {
+        if (nanoTime.getAsLong() - entry.createdAtNanos() >= ttlNanos) {
             cacheMap.remove(key);
             return Optional.empty();
         }
@@ -53,7 +61,7 @@ public class CacheManager {
 
     public synchronized void put(String key, CachedResponse response) {
         removeExpiredEntries();
-        cacheMap.put(key, new CacheEntry(response, System.nanoTime()));
+        cacheMap.put(key, new CacheEntry(response, nanoTime.getAsLong()));
     }
 
     public synchronized void clear() {
@@ -66,7 +74,7 @@ public class CacheManager {
     }
 
     private void removeExpiredEntries() {
-        long now = System.nanoTime();
+        long now = nanoTime.getAsLong();
         cacheMap.values().removeIf(entry -> now - entry.createdAtNanos() >= ttlNanos);
     }
 

@@ -34,6 +34,7 @@ Thumbs.db
 
 # Documentation (local guide kept off remote repository)
 GUIDE.md
+docs/implementation-plan.md
 
 # Cache storage directory if created at runtime
 .cache/
